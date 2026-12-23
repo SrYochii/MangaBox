@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "MangaBox",
+    "slug": "MangaBox",
+    "version": "2.6.16",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yochi.mangabox",
+      "buildNumber": "35"
+    },
+    "android": {
+      "package": "com.yochi.mangabox",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 35
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-image",
+      "expo-sqlite",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "45b3a8b9-3a0f-417d-b918-3c174f13e9c3"
+      }
+    }
+  }
+}

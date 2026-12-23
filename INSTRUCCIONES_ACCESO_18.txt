@@ -1,0 +1,18 @@
+MANGABOX — ACTIVACIÓN LOCAL +18 (2.5.13)
+
+Formato de código:
+MBOX18-XXXXXXXXXXXXYYYY
+- 12 caracteres hexadecimales aleatorios (payload).
+- 4 caracteres hexadecimales calculados como checksum.
+
+La aplicación valida la edad declarada (18+) y el checksum localmente. No necesita internet, Supabase ni servidor.
+
+GENERAR CÓDIGOS DESDE PC:
+1. Instala Node.js si aún no lo tienes.
+2. Abre PowerShell en la carpeta del proyecto.
+3. Ejecuta: node tools/generate-adult-code.js
+   Para generar varios: node tools/generate-adult-code.js 5
+4. Copia y entrega un código al usuario.
+
+IMPORTANTE:
+Este algoritmo es un checksum de formato, no cifrado criptográfico. Al estar dentro del APK puede ser analizado o reproducido. Es una barrera básica de acceso, no una verificación de edad/identidad ni una protección invulnerable.

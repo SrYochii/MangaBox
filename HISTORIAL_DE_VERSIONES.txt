@@ -1,0 +1,203 @@
+Versión 2.6.16 (Build 35) — Optimización de rendimiento y orden del historial
+- Se ajusta el renderizado de la cuadrícula principal para montar menos tarjetas por tanda y reducir el trabajo durante el desplazamiento.
+- Se optimiza la ventana de celdas de FlatList para limitar el contenido mantenido alrededor del área visible.
+- Se activa caché persistente de portadas del catálogo y una transición breve para reducir cargas repetidas y mejorar la percepción de fluidez.
+- Se reorganiza la pantalla Acerca de: fuera del historial solo se muestran las novedades de la versión actual; todas las versiones anteriores quedan dentro del apartado Historial de versiones.
+- Se corrige la numeración de package.json y package-lock.json para que coincida con la versión 2.6.16.
+- Se actualizan los identificadores de compilación Android/iOS a 35.
+
+Versión 2.6.15 (Build 34) — Descargas unificadas de Zona H y mejora visual
+- Se integra la descarga de galerías/capítulos de Hitomi y TMOHentai con la biblioteca offline general.
+- Las descargas +18 aparecen junto a las descargas normales y se distinguen mediante una insignia discreta 18+ y el nombre de su fuente.
+- Se conserva la información de portada, título, capítulo, cantidad de páginas y tamaño; las obras descargadas se pueden abrir sin conexión y eliminar desde la biblioteca.
+- Se añade una utilidad de escala adaptable para mantener proporciones y legibilidad de textos e iconos en distintos tamaños de pantalla.
+- Se optimiza la búsqueda de Zona H: filtros de etiquetas para TMOHentai y carga progresiva de páginas, con búsqueda adicional de coincidencias al aplicar etiquetas.
+- Se reorganiza la pantalla Acerca de MangaBox para destacar la versión actual, las novedades, el estado del acceso +18 y la información del equipo.
+- Se actualizan los identificadores de compilación Android/iOS a 34.
+
+Versión 2.6.14 (Build 33) — Selector NovelCool en Zona H y ajuste del encabezado del lector
+- Se añade un acceso NovelCool junto a Recientes en Zona H.
+- El acceso abre el catálogo en español filtrado por la categoría Maduro, manteniendo Hitomi como catálogo nativo principal.
+- NovelCool se muestra en un WebView integrado y permite volver a Hitomi desde el encabezado.
+- El encabezado del lector respeta el área segura superior del dispositivo para evitar que “LEYENDO AHORA” quede debajo de la barra de estado.
+- Se incrementan los identificadores de compilación Android/iOS a 33.
+
+Versión 2.5.27 (Build 32) — Lector inmersivo y controles flotantes
+- Se amplía el área disponible para visualizar las páginas del manga: encabezado y controles dejan de ocupar espacio fijo en el diseño.
+- Los controles de página y navegación entre capítulos pasan a mostrarse como paneles flotantes semitransparentes sobre el lector.
+- Se oculta la navegación inferior de la aplicación mientras se lee en Zona H, evitando que tape el contenido y los controles del lector.
+- Se conservan los gestos, zoom, desplazamiento, precarga, caché de imágenes y bloqueo al final del capítulo.
+- Se actualizan los identificadores de compilación Android/iOS a 32.
+
+Versión 2.5.26 (Build 31) — Persistencia del catálogo Zona H y estabilidad
+- Se amplía a 6 horas la ventana de vigencia de los datos recientes del catálogo Hitomi.
+- El catálogo de Zona H se conserva de forma persistente en SQLite mediante tablas normalizadas para obras, páginas, listados y resultados de búsqueda; no depende únicamente de la caché temporal en memoria.
+- Los datos locales no se eliminan al vencer la ventana de vigencia: se siguen mostrando como respaldo cuando Hitomi no está disponible y se actualizan al consultar un catálogo antiguo.
+- Se mantiene la validación de páginas completas antes de actualizar los listados persistentes, evitando reemplazar una página válida por resultados parciales.
+- Se actualizan la versión de la app y los identificadores de compilación Android/iOS.
+- No se modifican el lector, las descargas, los proveedores ni la lógica de acceso +18.
+
+2.5.16 — Compilación 24
+- Se agrega una biblioteca local e independiente para la sección Hentai.
+- Favoritos +18 se almacenan en SQLite y se pueden activar/desactivar desde las tarjetas y fichas.
+- Se agrega una vista de Favoritos y Lecturas recientes, con filtros independientes del catálogo normal.
+- Al abrir un capítulo de demostración se registra en el historial; se puede borrar el historial de esta sección.
+- La implementación sigue usando registros de demostración y no conecta una fuente externa ni páginas de lectura.
+
+2.5.15 — Compilación 23
+- Se reemplaza el catálogo vacío de Hentai por un catálogo local de demostración con registros ficticios.
+- Se implementan búsqueda funcional y filtros por Manga, Manhwa, Manhua, One-shot y Series.
+- Se agregan tarjetas de catálogo y una ficha de detalle con descripción, etiquetas y lista de capítulos de prueba.
+- Los capítulos de demostración informan que aún no están conectados a páginas ni al lector.
+- La sección sigue protegida por la activación +18 y permanece separada de la biblioteca general.
+
+2.5.14 — Compilación 22
+- Se agrega la primera pantalla de la sección Hentai, separada del catálogo general.
+- La pestaña Hentai solo aparece si el acceso +18 está activado.
+- La pantalla incluye encabezado +18, búsqueda visual y filtros de categoría como preparación del catálogo.
+- Se mantiene el catálogo vacío hasta conectar y verificar la fuente en la siguiente etapa.
+- Si se desactiva el acceso, la sección se oculta y se vuelve a Inicio.
+
+2.5.13 — Compilación 21
+- Se sustituye la validación remota del código +18 por un algoritmo local de checksum.
+- Formato MBOX18- seguido de 12 caracteres hexadecimales de carga y 4 de checksum.
+- La activación funciona sin internet ni servidor; se conserva desactivada por defecto.
+- Se añade un generador de códigos offline para Node.js.
+- La validación confirma edad declarada de 18+ y checksum correcto; no es cifrado fuerte ni verificación de identidad.
+
+2.5.12 — Compilación 20
+- Se prepara el control opcional de acceso +18, desactivado por defecto.
+- Se añade interfaz para confirmar edad declarada e introducir código de activación.
+- Se conserva el control local de activar/desactivar; no se integra el catálogo restringido.
+
+2.5.11 — Compilación 19
+- Se corrige el reconocimiento del zoom multitáctil con dos dedos en el lector.
+- El gesto Pinch ahora puede reconocerse simultáneamente con el gesto nativo de desplazamiento de FlatList, evitando que el scroll capture el primer dedo e impida activar el zoom.
+- Mientras se realiza el pinch, se pausa el gesto nativo de desplazamiento; al terminar, se mantiene desactivado si el lector está ampliado para permitir el paneo, y se reactiva al regresar a 1x.
+- Se conserva el desplazamiento vertical normal a 1x y el paneo con un dedo cuando el zoom está activo.
+
+2.5.15 — Compilación 23
+- Se reemplaza el catálogo vacío de Hentai por un catálogo local de demostración con registros ficticios.
+- Se implementan búsqueda funcional y filtros por Manga, Manhwa, Manhua, One-shot y Series.
+- Se agregan tarjetas de catálogo y una ficha de detalle con descripción, etiquetas y lista de capítulos de prueba.
+- Los capítulos de demostración informan que aún no están conectados a páginas ni al lector.
+- La sección sigue protegida por la activación +18 y permanece separada de la biblioteca general.
+
+
+
+2.5.10 — Compilación 18
+- Se eliminan de las tarjetas del catálogo los botones de colección «Quiero», «Leyendo», «Listo» y «Dejé», que ya no se utilizan.
+- Se conserva el botón de favoritos y las funciones de biblioteca existentes.
+
+2.5.9 — Compilación 17
+- Se conecta el botón Seguir/Dejar de seguir de la sinopsis con el almacenamiento local de mangas seguidos.
+- El estado del botón refleja si la obra ya está en la lista Seguidos.
+- El control queda junto al botón de favoritos, facilitando activar el seguimiento desde la ficha.
+
+2.5.8 — Compilación 16
+- Se agrega la sección Seguidos para guardar mangas y consultar manualmente novedades.
+- Desde la sinopsis se puede seguir o dejar de seguir una obra.
+- Comprobación manual de capítulos recientes; las novedades detectadas quedan registradas por manga.
+- Los mangas seguidos se guardan localmente y persisten al cerrar la app.
+
+2.5.7 — Compilación 15
+- Se destaca la lectura más reciente en una tarjeta principal con portada, capítulo, página, progreso y botón Continuar.
+- Se muestran las demás lecturas recientes en una lista horizontal secundaria.
+- Se mantiene el acceso directo al progreso guardado sin modificar el lector.
+
+2.5.6 — Compilación 14
+- Precarga de hasta tres páginas siguientes en paralelo para reducir espera al avanzar.
+- La precarga comienza al cruzar páginas durante el desplazamiento, sin esperar a detener la lectura.
+- Se conserva caché memory-disk y se evita duplicar solicitudes de imágenes ya precargándose.
+
+2.5.5 — Compilación 13
+- Selección múltiple de capítulos desde la lista, con selección de todos los capítulos visibles que aún no están descargados.
+- Descarga por cola secuencial para evitar saturar la conexión y el almacenamiento.
+- Indicador del avance de la cola y capítulo que se está descargando.
+- Opción para detener la cola; el capítulo en curso termina y no se inicia el siguiente.
+- Se omiten capítulos ya descargados y se actualiza el estado offline conforme termina cada descarga.
+
+2.5.4 — Compilación 12
+- Nueva sección Descargas en la navegación inferior para gestionar capítulos offline.
+- Se muestra el almacenamiento ocupado, capítulos descargados y cantidad de páginas.
+- Eliminación individual de capítulos o eliminación de todas las descargas con confirmación.
+- Lista de descargas actualizable y estado vacío con acceso al catálogo.
+- Se mantiene la integración de la Fase 1: el lector abre archivos locales cuando están disponibles.
+
+2.5.3 — Compilación 11
+- Corrección de estabilidad al subir rápidamente por el lector: la cabecera y los controles se ocultan visualmente sin desmontarse, manteniendo constante el espacio de la lista y evitando saltos de posición.
+- Los ajustes de altura de las imágenes esperan a que termine el desplazamiento por inercia; un gesto rápido ya no provoca un recálculo prematuro del contenido.
+- Se conserva el zoom multitáctil, el arrastre cuando la imagen está ampliada y el desplazamiento vertical normal a escala 1x.
+- Se mantiene el botón para agregar o quitar mangas de Favoritos directamente desde Sinopsis.
+- Se conservan las optimizaciones de catálogo, búsqueda, paginación, metadatos AniList y el aviso BETA de filtros avanzados.
+
+2.4.3 — Compilación 10
+- Botón para agregar o quitar mangas de Favoritos directamente desde la sección Sinopsis, sin regresar al catálogo.
+- Corrección de los gestos del lector: a escala 1x, el desplazamiento vertical queda a cargo de la lista; al ampliar, se habilita el arrastre de la imagen.
+- React Native Gesture Handler actualizado a 3.4.0 para alinearlo con React Native 0.88.
+- Se resolvió el error de módulo no encontrado mediante una reinstalación limpia de dependencias y caché de Expo.
+- Optimización de la búsqueda del catálogo: espera breve de 300 ms antes de consultar para evitar peticiones por cada pulsación.
+- Cancelación de búsquedas anteriores cuando cambian los términos o se abandona la pantalla, evitando resultados desactualizados.
+- Mejoras de rendimiento en la cuadrícula del catálogo mediante memoización de tarjetas y listas.
+- Paginación de resultados en bloques de 24 obras, también al realizar búsquedas, para reducir la carga inicial.
+- Ajustes en la consulta y aplicación de metadatos de AniList para los filtros avanzados de género, año y estado, conservando ZonaTMO como fuente de títulos y sinopsis.
+- Aviso visual «BETA» en Filtros avanzados para informar que la función sigue en pruebas y que las consultas pueden tardar más.
+- Se conserva el lector y las integraciones existentes sin cambios en esta actualización.
+
+2.2.3 — Compilación 8
+- El botón Atrás de Android recorre lector, capítulos y ficha antes de salir de la app.
+- Lector más estable: la restauración de la página guardada se ejecuta una sola vez para evitar saltos cuando terminan de cargar las imágenes.
+- Desplazamiento vertical más natural mediante la desaceleración propia de la plataforma.
+- Se desactivó el rebote y el sobre desplazamiento en los extremos del capítulo; el control «Siguiente» se bloquea al llegar a la última página.
+- El icono de actualizar/mezclar utiliza RefreshCw de Lucide y conserva su animación.
+- Se priorizan los metadatos en español: ZonaTMO conserva el título y la sinopsis de su ficha; MangaDex usa es-la/es.
+- AniList se mantiene como fuente de géneros, año y estado, sin sustituir sinopsis por descripciones en inglés.
+
+2.2.2 — Compilación 6 (consolidación)
+- Paginación de filtros: 24 obras por página y navegación Anterior/Siguiente.
+- Caché persistente SQLite para el catálogo de ZonaTMO (24 horas) y metadatos de AniList (30 días).
+- Las búsquedas por género, estado, año o tipo invalidan las tandas anteriores al cambiar los criterios.
+- Resultados de filtros en la misma cuadrícula de la biblioteca principal.
+- Colecciones «Quiero», «Leyendo», «Listo» y «Dejé» sincronizadas con Favoritos.
+- Indicador de carga SVG y símbolo de Mezclar vectorial para uniformidad entre Android e iOS.
+
+1.2.1
+- Indicador de carga con estilo visual de MangaBox.
+- Actualizaciones de compatibilidad de Expo y ajustes generales de estabilidad.
+- Limpieza automática de títulos y AniList como respaldo cuando ZonaTMO no proporciona correctamente el nombre de la obra.
+- Mejoras en la actualización del progreso al completar capítulos y sincronización con historial y biblioteca local.
+
+1.0.0
+- Interfaz adaptable y barra inferior renovada.
+- Navegación inferior en la lista de capítulos, sin aparecer dentro del lector.
+- Lector optimizado para desplazamiento y adaptación a teléfonos y tabletas.
+- Zoom multitáctil libre con dos dedos y mejoras en la interacción entre zoom y desplazamiento.
+
+Nota: el adaptador técnico de la nueva API de ZonaTMO está preparado por separado, pero no se presenta como integración activa del lector en esta compilación.
+
+## Versión 2.5.23 (Build 28) — Conexión Hentai TMOHentai
+- Conexión exclusiva de la sección Hentai a tmohentai.app.
+- Catálogo por popularidad y últimos añadidos, búsqueda, fichas, capítulos y páginas del lector.
+- Intenta el dominio principal y www como alternativas normales.
+- Se elimina el fallback visible a mangas ficticios; sin conexión muestra caché o estado vacío/error.
+- Añade encabezados HTTP estándar y referer de la fuente; no evade verificaciones ni controles de acceso.
+
+
+## Versión 2.5.24 (Build 29) — Fuente Hitomi para Hentai (+18)
+- Se sustituye TMOHentai como fuente de la sección +18 por Hitomi.la.
+- Listados en español y general, búsqueda web y fallback al índice público Nozomi.
+- Fichas de galería desde metadatos públicos `galleries/{id}.js`.
+- Cada galería se representa como una lectura única con sus páginas.
+- Resolución de imágenes con el archivo público `gg.js` y ruta de respaldo.
+- Caché de catálogo (20 minutos) y metadatos de galería (24 horas).
+- Se actualizan los encabezados Referer del lector para la fuente Hitomi.
+- No se modifica el catálogo normal de ZonaTMO ni el acceso +18 existente.
+
+
+## Versión 2.5.25 (Build 30) — Corrección de catálogo Hitomi
+- Cambia la URL de listado al formato de página index-{idioma}-1.html.
+- Mejora el fallback del índice Nozomi con hosts alternativos y validación de respuesta HTTP 206/rangos.
+- Reintenta metadatos de galerías mediante ltn.hitomi.la, ltn.gold-usergeneratedcontent.net y hitomi.la.
+- Limita las descargas del índice para evitar bajar archivos completos cuando el servidor ignora Range.
+- El mensaje de error de la interfaz muestra el diagnóstico real del proveedor.
+- No modifica el catálogo normal.
