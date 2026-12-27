@@ -1,3 +1,10 @@
+Versión 2.6.17 (Build 36) — Corrección de persistencia TMOHentai y estabilidad SQLite
+- Se crean de forma segura las tablas tmo_catalog_pages y tmo_catalog_genres durante la inicialización de SQLite; se elimina la causa del error «no such table: tmo_catalog_genres».
+- Se agregan índices para ordenar y consultar de forma eficiente las páginas guardadas y los géneros de TMOHentai.
+- Se registra la migración tmo-catalog-storage-v1 mediante INSERT OR IGNORE, sin eliminar ni reconstruir datos existentes.
+- Se valida el contenido JSON de las páginas guardadas y se descartan entradas dañadas o incompatibles para evitar que una caché inválida interrumpa el catálogo.
+- Se actualiza la versión de la aplicación a 2.6.17 y los identificadores de compilación Android/iOS a 36.
+
 Versión 2.6.16 (Build 35) — Optimización de rendimiento y orden del historial
 - Se ajusta el renderizado de la cuadrícula principal para montar menos tarjetas por tanda y reducir el trabajo durante el desplazamiento.
 - Se optimiza la ventana de celdas de FlatList para limitar el contenido mantenido alrededor del área visible.
@@ -201,3 +208,18 @@ Nota: el adaptador técnico de la nueva API de ZonaTMO está preparado por separ
 - Limita las descargas del índice para evitar bajar archivos completos cuando el servidor ignora Range.
 - El mensaje de error de la interfaz muestra el diagnóstico real del proveedor.
 - No modifica el catálogo normal.
+
+
+## Versión 2.6.17 (Build 36) — Validación de descargas offline
+- Evita iniciar dos descargas simultáneas del mismo manga y capítulo.
+- Verifica que cada archivo descargado exista y tenga tamaño mayor a cero antes de contarlo como completado.
+- Si falla una página, elimina solo los archivos creados en ese intento y conserva archivos anteriores del capítulo.
+- El registro SQLite del capítulo se escribe únicamente después de completar todas las páginas.
+
+- La descarga de varios capítulos consulta en bloque los capítulos ya guardados, evitando repetir una consulta SQLite por cada elemento.
+
+- Zona H identifica el panel de filtros avanzados como experimental con un distintivo BETA compacto.
+- El filtrado de capítulos descargados en lote reutiliza una lectura SQLite compartida para evitar consultas repetidas.
+
+- Se puede cancelar una descarga individual mientras FileSystem transfiere su página activa; la cancelación limpia los archivos de ese intento y no registra capítulos incompletos.
+- El botón de detener una cola cancela también la descarga de capítulo que está en curso.

@@ -39,6 +39,7 @@ type Props = {
   downloadingChapterKey?: string | null;
   downloadProgress?: { completed: number; total: number } | null;
   onDownloadChapter?: (chapter: ZonaTMOChapter) => void;
+  onCancelDownload?: (chapter: ZonaTMOChapter) => void;
   onDownloadSelectedChapters?: (chapters: ZonaTMOChapter[]) => void;
   batchDownloadProgress?: { current: number; total: number; chapter: string } | null;
   onCancelBatchDownloads?: () => void;
@@ -89,6 +90,7 @@ export default function ZonaTMOChapterScreen({
   downloadingChapterKey = null,
   downloadProgress = null,
   onDownloadChapter,
+  onCancelDownload,
   onDownloadSelectedChapters,
   batchDownloadProgress = null,
   onCancelBatchDownloads,
@@ -217,9 +219,10 @@ export default function ZonaTMOChapterScreen({
           {onDownloadChapter ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={downloadedSet.has(chapter.chapterNumber || chapter.title) ? "Eliminar descarga" : "Descargar capítulo"}
-              disabled={downloadingChapterKey === (chapter.chapterNumber || chapter.title)}
-              onPress={() => downloadedSet.has(chapter.chapterNumber || chapter.title)
+              accessibilityLabel={downloadingChapterKey === (chapter.chapterNumber || chapter.title) ? "Cancelar descarga" : downloadedSet.has(chapter.chapterNumber || chapter.title) ? "Eliminar descarga" : "Descargar capítulo"}
+              onPress={() => downloadingChapterKey === (chapter.chapterNumber || chapter.title)
+                ? onCancelDownload?.(chapter)
+                : downloadedSet.has(chapter.chapterNumber || chapter.title)
                 ? Alert.alert("Eliminar descarga", "¿Quieres eliminar este capítulo descargado?", [
                     { text: "Cancelar", style: "cancel" },
                     { text: "Eliminar", style: "destructive", onPress: () => onDeleteDownload?.(chapter) },
@@ -227,7 +230,9 @@ export default function ZonaTMOChapterScreen({
                 : onDownloadChapter(chapter)}
               style={({ pressed }) => [styles.downloadButton, downloadedSet.has(chapter.chapterNumber || chapter.title) && styles.downloadButtonDone, pressed && styles.chapterPressed]}
             >
-              {downloadedSet.has(chapter.chapterNumber || chapter.title)
+              {downloadingChapterKey === (chapter.chapterNumber || chapter.title)
+                ? <X size={16} color={COLORS.danger} />
+                : downloadedSet.has(chapter.chapterNumber || chapter.title)
                 ? <Check size={16} color={COLORS.background} strokeWidth={3} />
                 : <Download size={16} color={COLORS.primary} />}
             </Pressable>
@@ -238,7 +243,7 @@ export default function ZonaTMOChapterScreen({
         </View>
       </Pressable>
     );
-  }, [onSelectChapter, readChapterSet, downloadedSet, downloadingChapterKey, downloadProgress, onDownloadChapter, onDeleteDownload, selectionMode, selectedKeys, toggleSelectedChapter]);
+  }, [onSelectChapter, readChapterSet, downloadedSet, downloadingChapterKey, downloadProgress, onDownloadChapter, onCancelDownload, onDeleteDownload, selectionMode, selectedKeys, toggleSelectedChapter]);
 
   return (
     <View style={styles.container}>
@@ -340,8 +345,8 @@ export default function ZonaTMOChapterScreen({
               </View>
               {aniListDetails.genres.length ? (
                 <View style={styles.genreRow}>
-                  {aniListDetails.genres.map(genre => (
-                    <View key={genre} style={styles.genreChip}><Text style={styles.genreText}>{genre}</Text></View>
+                  {aniListDetails.genres.map((genre, index) => (
+                    <View key={`${genre}-${index}`} style={styles.genreChip}><Text style={styles.genreText}>{genre}</Text></View>
                   ))}
                 </View>
               ) : null}

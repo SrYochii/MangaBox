@@ -2,14 +2,14 @@
   "expo": {
     "name": "MangaBox",
     "slug": "MangaBox",
-    "version": "2.6.16",
+    "version": "2.6.17",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.yochi.mangabox",
-      "buildNumber": "35"
+      "buildNumber": "36"
     },
     "android": {
       "package": "com.yochi.mangabox",
@@ -20,7 +20,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 35
+      "versionCode": 36
     },
     "web": {
       "favicon": "./assets/favicon.png"

@@ -113,6 +113,30 @@ db.execSync(`
     migration_id TEXT PRIMARY KEY NOT NULL,
     applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
+
+  -- Caché persistente específica de TMOHentai.
+  -- Se crean explícitamente porque las funciones de tmoHentai dependen de ellas.
+  CREATE TABLE IF NOT EXISTS tmo_catalog_pages (
+    page_key TEXT PRIMARY KEY NOT NULL,
+    query_text TEXT NOT NULL DEFAULT '',
+    sort_order TEXT NOT NULL DEFAULT '',
+    page_number INTEGER NOT NULL CHECK (page_number > 0),
+    items_json TEXT NOT NULL,
+    has_more INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS tmo_catalog_genres (
+    normalized_tag TEXT PRIMARY KEY NOT NULL,
+    display_tag TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_tmo_catalog_pages_updated
+    ON tmo_catalog_pages(updated_at DESC);
+
+  CREATE INDEX IF NOT EXISTS idx_tmo_catalog_genres_display
+    ON tmo_catalog_genres(display_tag COLLATE NOCASE);
 `);
 
 

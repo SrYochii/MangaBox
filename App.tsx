@@ -43,7 +43,7 @@ import {
 } from "./src/services/zonatmo";
 import { getZonaTMOApiPagesForChapter } from "./src/services/zonatmoReader";
 import { validateAdultActivationCode } from "./src/services/adultAccess";
-import { downloadChapterPages, getDownloadedChapterPages, getDownloadedChapterKeys, deleteDownloadedChapter, getAllDownloadedChapters, deleteAllDownloadedChapters, type DownloadProgress, type DownloadedChapterRecord } from "./src/services/offlineDownloads";
+import { cancelChapterDownload, downloadChapterPages, getDownloadedChapterPages, getDownloadedChapterKeys, deleteDownloadedChapter, getAllDownloadedChapters, deleteAllDownloadedChapters, OfflineDownloadCancelledError, type DownloadProgress, type DownloadedChapterRecord } from "./src/services/offlineDownloads";
 import {
   getFavorites,
   saveFavorite,
@@ -1002,7 +1002,7 @@ const handleDownloadChapter = useCallback(async (chapter: ZonaTMOChapter) => {
     await downloadChapterPages(`zonatmo-${zonaManga.id}`, key, pages, setDownloadProgress);
     setDownloadedChapterKeys(getDownloadedChapterKeys(`zonatmo-${zonaManga.id}`));
   } catch (error) {
-    setZonaPagesError(error instanceof Error ? error.message : "No se pudo descargar el capítulo.");
+    if (!(error instanceof OfflineDownloadCancelledError)) setZonaPagesError(error instanceof Error ? error.message : "No se pudo descargar el capítulo.");
   } finally {
     setDownloadingChapterKey(null);
     setDownloadProgress(null);
@@ -1012,7 +1012,8 @@ const handleDownloadChapter = useCallback(async (chapter: ZonaTMOChapter) => {
 const handleDownloadSelectedChapters = useCallback(async (chapters: ZonaTMOChapter[]) => {
   if (!zonaManga || !chapters.length || downloadingChapterKey || batchDownloadProgress) return;
   const mangaId = `zonatmo-${zonaManga.id}`;
-  const queue = chapters.filter(chapter => !getDownloadedChapterKeys(mangaId).includes(chapter.chapterNumber || chapter.title));
+  const downloadedKeys = new Set(getDownloadedChapterKeys(mangaId));
+  const queue = chapters.filter(chapter => !downloadedKeys.has(chapter.chapterNumber || chapter.title));
   if (!queue.length) return;
   batchDownloadCancelRef.current = false;
   let completed = 0;
@@ -1033,7 +1034,7 @@ const handleDownloadSelectedChapters = useCallback(async (chapters: ZonaTMOChapt
       setDownloadedChapterKeys(getDownloadedChapterKeys(mangaId));
     }
   } catch (error) {
-    setZonaPagesError(error instanceof Error ? error.message : "La cola de descargas se detuvo por un error.");
+    if (!(error instanceof OfflineDownloadCancelledError)) setZonaPagesError(error instanceof Error ? error.message : "La cola de descargas se detuvo por un error.");
   } finally {
     setDownloadingChapterKey(null);
     setDownloadProgress(null);
@@ -1045,7 +1046,15 @@ const handleDownloadSelectedChapters = useCallback(async (chapters: ZonaTMOChapt
 
 const cancelBatchDownloads = useCallback(() => {
   batchDownloadCancelRef.current = true;
-}, []);
+  if (zonaManga && downloadingChapterKey) {
+    void cancelChapterDownload(`zonatmo-${zonaManga.id}`, downloadingChapterKey);
+  }
+}, [zonaManga, downloadingChapterKey]);
+
+const handleCancelChapterDownload = useCallback((chapter: ZonaTMOChapter) => {
+  if (!zonaManga) return;
+  void cancelChapterDownload(`zonatmo-${zonaManga.id}`, chapter.chapterNumber || chapter.title);
+}, [zonaManga]);
 
 const handleDeleteDownload = useCallback(async (chapter: ZonaTMOChapter) => {
   if (!zonaManga) return;
@@ -1203,6 +1212,7 @@ const handleDeleteDownload = useCallback(async (chapter: ZonaTMOChapter) => {
           downloadingChapterKey={downloadingChapterKey}
           downloadProgress={downloadProgress}
           onDownloadChapter={handleDownloadChapter}
+          onCancelDownload={handleCancelChapterDownload}
           onDownloadSelectedChapters={handleDownloadSelectedChapters}
           batchDownloadProgress={batchDownloadProgress}
           onCancelBatchDownloads={cancelBatchDownloads}
@@ -1406,7 +1416,7 @@ const handleDeleteDownload = useCallback(async (chapter: ZonaTMOChapter) => {
               </View>
             </View>
             <View style={styles.aboutVersionPill}>
-              <Text style={styles.aboutVersion}>VERSIÓN 2.6.16  ·  BUILD 35</Text>
+              <Text style={styles.aboutVersion}>VERSIÓN 2.6.17  ·  BUILD 36</Text>
               <View style={styles.aboutCurrentDot} />
               <Text style={styles.aboutCurrentLabel}>ACTUAL</Text>
             </View>
@@ -1417,17 +1427,17 @@ const handleDeleteDownload = useCallback(async (chapter: ZonaTMOChapter) => {
               <View style={styles.aboutHeadingIcon}><Download size={17} color={COLORS.primary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.aboutSectionTitle}>Novedades de esta compilación</Text>
-                <Text style={styles.aboutSectionCaption}>Versión 2.6.16 · Compilación 35</Text>
+                <Text style={styles.aboutSectionCaption}>Versión 2.6.17 · Compilación 36</Text>
               </View>
               <View style={styles.aboutNewPill}><Text style={styles.aboutNewPillText}>NUEVO</Text></View>
             </View>
-            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>01</Text><Text style={styles.aboutFeatureText}>Mejoras de rendimiento en el catálogo: renderizado por tandas y menor trabajo simultáneo al desplazarse.</Text></View>
+            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>01</Text><Text style={styles.aboutFeatureText}>Se corrige la inicialización de SQLite: ahora se crean las tablas de páginas y géneros de TMOHentai que faltaban.</Text></View>
             <View style={styles.aboutFeatureDivider} />
-            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>02</Text><Text style={styles.aboutFeatureText}>Imágenes del catálogo con caché persistente para reducir descargas repetidas y acelerar aperturas posteriores.</Text></View>
+            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>02</Text><Text style={styles.aboutFeatureText}>Se agregan índices para acelerar la consulta de páginas guardadas y la lista de géneros.</Text></View>
             <View style={styles.aboutFeatureDivider} />
-            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>03</Text><Text style={styles.aboutFeatureText}>Ajustes de memoria y renderizado de listas para mantener una navegación más fluida en dispositivos modestos.</Text></View>
+            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>03</Text><Text style={styles.aboutFeatureText}>Se valida la caché JSON del catálogo y se descartan entradas dañadas o incompatibles sin interrumpir la pantalla.</Text></View>
             <View style={styles.aboutFeatureDivider} />
-            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>04</Text><Text style={styles.aboutFeatureText}>Pantalla Acerca de reorganizada: solo muestra las novedades de esta versión; las anteriores quedan en el historial.</Text></View>
+            <View style={styles.aboutFeatureRow}><Text style={styles.aboutFeatureBullet}>04</Text><Text style={styles.aboutFeatureText}>La migración es repetible y conserva los datos existentes; se actualiza la compilación a Build 36.</Text></View>
           </View>
           <View style={styles.aboutCard}>
             <View style={styles.aboutCardHeading}>
@@ -1468,6 +1478,10 @@ const handleDeleteDownload = useCallback(async (chapter: ZonaTMOChapter) => {
           {showVersionHistory && (
             <View style={styles.aboutCard}>
               <Text style={styles.aboutSectionTitle}>Historial de versiones</Text>
+              <Text style={styles.versionHistoryTitle}>Versión 2.6.16 · Compilación 35</Text>
+              <Text style={styles.aboutBody}>• Se optimiza el renderizado de la cuadrícula y la ventana de celdas de FlatList para reducir trabajo durante el desplazamiento.</Text>
+              <Text style={styles.aboutBody}>• Se incorpora caché persistente de portadas para reducir cargas repetidas.</Text>
+              <Text style={styles.aboutBody}>• Se reorganiza Acerca de para destacar únicamente las novedades de la versión actual.</Text>
               <Text style={styles.versionHistoryTitle}>Versión 2.6.15 · Compilación 34</Text>
               <Text style={styles.aboutBody}>• Descargas de Hitomi y TMOHentai integradas en la biblioteca offline general, con distintivo 18+ y apertura sin conexión.</Text>
               <Text style={styles.aboutBody}>• Se conservan portada, título, capítulo, páginas y tamaño; las descargas se pueden eliminar desde la biblioteca.</Text>

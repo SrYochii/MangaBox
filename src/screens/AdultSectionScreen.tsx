@@ -16,7 +16,7 @@ import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
 import X from "lucide-react-native/icons/x";
 import Download from "lucide-react-native/icons/download";
 import Check from "lucide-react-native/icons/check";
-import { downloadChapterPages, getDownloadedChapterPages, deleteDownloadedChapter, type DownloadProgress } from "../services/offlineDownloads";
+import { cancelChapterDownload, downloadChapterPages, getDownloadedChapterPages, deleteDownloadedChapter, OfflineDownloadCancelledError, type DownloadProgress } from "../services/offlineDownloads";
 import ReaderScreen from "./ReaderScreen";
 import { getAdultCatalogItemsByIds } from "../database/db";
 import { ADULT_CATALOG_FILTERS, filterAdultCatalog, normalizeAdultCatalogTag, type AdultCatalogItem, type AdultCatalogFilter } from "../services/adultCatalog";
@@ -648,7 +648,7 @@ export default function AdultSectionScreen({ onReaderVisibilityChange, onDownloa
       onDownloadsChanged?.();
       Alert.alert("Descarga completada", `“${item.title}” · ${chapter.title} ya está disponible sin conexión.`);
     } catch (error) {
-      Alert.alert("No se pudo descargar", error instanceof Error ? error.message : "La descarga no se pudo completar.");
+      if (!(error instanceof OfflineDownloadCancelledError)) Alert.alert("No se pudo descargar", error instanceof Error ? error.message : "La descarga no se pudo completar.");
     } finally { setDownloadingAdultChapter(null); setAdultDownloadProgress(null); }
   };
 
@@ -729,6 +729,7 @@ export default function AdultSectionScreen({ onReaderVisibilityChange, onDownloa
           >
             <SlidersHorizontal size={17} color={COLORS.primary} />
             <Text style={styles.moreFiltersText}>Más filtros</Text>
+            <View style={styles.betaFilterBadge}><Text style={styles.betaFilterBadgeText}>BETA</Text></View>
             {selectedHitomiTags.length + selectedTmoTags.length > 0 ? <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedHitomiTags.length + selectedTmoTags.length}</Text></View> : null}
           </Pressable>
         </View>
@@ -766,7 +767,7 @@ export default function AdultSectionScreen({ onReaderVisibilityChange, onDownloa
         {selectedHitomiTags.length > 0 && catalogProviderFilter !== "tmohentai" ? (
           <View style={styles.activeTagRow}>
             <Text style={styles.activeTagCaption}>ETIQUETA</Text>
-            {selectedHitomiTags.map(tag => <Pressable key={tag} style={styles.activeTagChip} onPress={() => setSelectedHitomiTags(current => current.filter(value => value !== tag))} accessibilityRole="button" accessibilityLabel={`Quitar filtro ${tag}`}>
+            {selectedHitomiTags.map((tag, index) => <Pressable key={`${tag}-${index}`} style={styles.activeTagChip} onPress={() => setSelectedHitomiTags(current => current.filter(value => value !== tag))} accessibilityRole="button" accessibilityLabel={`Quitar filtro ${tag}`}>
               <Text style={styles.activeTagText} numberOfLines={1}>{tag}</Text><X size={14} color={COLORS.primary} />
             </Pressable>)}
           </View>
@@ -938,9 +939,9 @@ export default function AdultSectionScreen({ onReaderVisibilityChange, onDownloa
                   {tmoTagsLoading && <View style={styles.tmoTagLoadingRow}><ActivityIndicator size="small" color={COLORS.primary} /><Text style={styles.filterProviderHint}>Cargando géneros y etiquetas de las obras disponibles…</Text></View>}
                   {!tmoTagsLoading && popularTmoTags.length === 0 && <Text style={styles.filterProviderHint}>Las etiquetas se irán cargando junto con los mangas de TMOHentai.</Text>}
                   <View style={styles.filterTagGrid}>
-                    {visibleTmoTags.map(tag => {
+                    {visibleTmoTags.map((tag, index) => {
                       const active = selectedTmoTags.includes(tag);
-                      return <Pressable key={tag} onPress={() => toggleTmoTag(tag)} style={[styles.filterTag, active && styles.filterTagSelected]}>
+                      return <Pressable key={`${normalizeAdultCatalogTag(tag)}-${index}`} onPress={() => toggleTmoTag(tag)} style={[styles.filterTag, active && styles.filterTagSelected]}>
                         <Text style={[styles.filterTagText, active && styles.filterTagTextSelected]}>{tag}</Text>
                       </Pressable>;
                     })}
@@ -982,7 +983,7 @@ export default function AdultSectionScreen({ onReaderVisibilityChange, onDownloa
               <Text style={styles.description}>{selectedItem.description}</Text>
               {!!selectedItem.tags.length && <>
               <Text style={styles.sectionTitle}>Etiquetas</Text>
-              <View style={styles.tagRow}>{selectedItem.tags.map(tag => <View key={tag} style={styles.tag}><Text style={styles.tagText}>{tag}</Text></View>)}</View>
+              <View style={styles.tagRow}>{selectedItem.tags.map((tag, index) => <View key={`${normalizeAdultCatalogTag(tag)}-${index}`} style={styles.tag}><Text style={styles.tagText}>{tag}</Text></View>)}</View>
               </>}
               <View style={styles.chaptersHeader}><Text style={styles.sectionTitle}>{selectedItem.provider === "tmohentai" ? "Capítulos" : "Galería"}</Text><Text style={styles.chapterDemoLabel}>{selectedItem.provider === "tmohentai" ? "TMOHENTAI" : "GALERÍA"}</Text></View>
               {chaptersLoading ? <View style={styles.loadingCard}><ActivityIndicator color={COLORS.primary} /><Text style={styles.emptyText}>{selectedItem.provider === "tmohentai" ? "Cargando capítulos…" : "Cargando galerías…"}</Text></View> : chapterItems.map(chapter => {
@@ -997,8 +998,8 @@ export default function AdultSectionScreen({ onReaderVisibilityChange, onDownloa
                       <View style={styles.chapterInfo}><Text style={[styles.chapterTitle, { fontSize: scaledSize(12, uiScale, 11, 13) }]}>{chapter.title}</Text><Text style={styles.chapterSub}>{isDownloading && adultDownloadProgress ? `Descargando ${adultDownloadProgress.completed}/${adultDownloadProgress.total || "…"}` : chapter.sourceUrl ? "Abrir lector" : "Enlace no disponible"}</Text></View>
                       <ChevronRight size={18} color={COLORS.textSecondary} />
                     </Pressable>
-                    <Pressable style={[styles.chapterDownloadButton, { width: Math.max(38, 38 * uiScale), height: Math.max(38, 38 * uiScale) }, isDownloaded && styles.chapterDownloadedButton]} disabled={isDownloading || !chapter.sourceUrl} onPress={() => void handleAdultChapterDownload(selectedItem, chapter)} accessibilityRole="button" accessibilityLabel={isDownloaded ? "Administrar descarga" : "Descargar capítulo"}>
-                      {isDownloading ? <ActivityIndicator size="small" color={COLORS.primary} /> : isDownloaded ? <Check size={17} color={COLORS.background} /> : <Download size={17} color={COLORS.primary} />}
+                    <Pressable style={[styles.chapterDownloadButton, { width: Math.max(38, 38 * uiScale), height: Math.max(38, 38 * uiScale) }, isDownloaded && styles.chapterDownloadedButton]} disabled={!isDownloading && !isDownloaded && !chapter.sourceUrl} onPress={() => isDownloading ? void cancelChapterDownload(mangaId, chapter.id) : void handleAdultChapterDownload(selectedItem, chapter)} accessibilityRole="button" accessibilityLabel={isDownloading ? "Cancelar descarga" : isDownloaded ? "Administrar descarga" : "Descargar capítulo"}>
+                      {isDownloading ? <X size={17} color={COLORS.danger} /> : isDownloaded ? <Check size={17} color={COLORS.background} /> : <Download size={17} color={COLORS.primary} />}
                     </Pressable>
                   </View>
                 );
@@ -1017,6 +1018,8 @@ const styles = StyleSheet.create({
   moreFiltersButton: { width: 128, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
   moreFiltersButtonActive: { borderColor: COLORS.primaryBorder, backgroundColor: COLORS.primarySoft },
   moreFiltersText: { color: COLORS.primary, fontSize: 11, fontWeight: "800" },
+  betaFilterBadge: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.primaryBorder, borderWidth: 1, borderRadius: 5, paddingHorizontal: 4, paddingVertical: 2 },
+  betaFilterBadgeText: { color: COLORS.primary, fontSize: 7, fontWeight: "900", letterSpacing: 0.4 },
   headerRefresh: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: COLORS.elevated, borderWidth: 1, borderColor: COLORS.border },
   filterBadge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
   filterBadgeText: { color: COLORS.card, fontSize: 11, fontWeight: "900" },

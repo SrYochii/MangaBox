@@ -5,6 +5,12 @@ export type OfflinePage = { id: number; uri: string };
 export type DownloadProgress = { completed: number; total: number };
 
 const ROOT = `${FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? ""}mangabox-downloads/`;
+type ActiveChapterDownload = { promise: Promise<OfflinePage[]>; cancel: () => Promise<void> };
+const activeChapterDownloads = new Map<string, ActiveChapterDownload>();
+
+export class OfflineDownloadCancelledError extends Error {
+  constructor() { super("Descarga cancelada."); this.name = "OfflineDownloadCancelledError"; }
+}
 
 function safeName(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80) || "manga";
@@ -39,11 +45,61 @@ export async function downloadChapterPages(
   metadata: DownloadMetadata = {},
 ): Promise<OfflinePage[]> {
   if (!pages.length) throw new Error("No hay páginas para descargar.");
+  const operationKey = `${mangaId}\u0000${chapterKey}`;
+  const activeDownload = activeChapterDownloads.get(operationKey);
+  if (activeDownload) return activeDownload.promise;
+  let cancelled = false;
+  let activeTask: FileSystem.DownloadResumable | null = null;
+  const control: ActiveChapterDownload = {
+    promise: Promise.resolve([]),
+    cancel: async () => {
+      cancelled = true;
+      await activeTask?.cancelAsync();
+    },
+  };
+  const operation = downloadChapterPagesOnce(mangaId, chapterKey, pages, {
+    isCancelled: () => cancelled,
+    setTask: task => { activeTask = task; if (cancelled && task) void task.cancelAsync(); },
+  }, onProgress, metadata);
+  control.promise = operation;
+  activeChapterDownloads.set(operationKey, control);
+  try {
+    return await operation;
+  } finally {
+    if (activeChapterDownloads.get(operationKey) === control) activeChapterDownloads.delete(operationKey);
+  }
+}
+
+export async function cancelChapterDownload(mangaId: string, chapterKey: string): Promise<boolean> {
+  const active = activeChapterDownloads.get(`${mangaId}\u0000${chapterKey}`);
+  if (!active) return false;
+  await active.cancel();
+  return true;
+}
+
+async function downloadChapterPagesOnce(
+  mangaId: string,
+  chapterKey: string,
+  pages: OfflinePage[],
+  control: { isCancelled: () => boolean; setTask: (task: FileSystem.DownloadResumable | null) => void },
+  onProgress?: (progress: DownloadProgress) => void,
+  metadata: DownloadMetadata = {},
+): Promise<OfflinePage[]> {
   await FileSystem.makeDirectoryAsync(ROOT, { intermediates: true });
   const chapterDir = `${ROOT}${safeName(mangaId)}/${safeName(chapterKey)}/`;
   await FileSystem.makeDirectoryAsync(chapterDir, { intermediates: true });
   const localPages: OfflinePage[] = [];
+  const filesCreatedByThisRun: string[] = [];
+  const cleanupCreatedFiles = async () => {
+    for (const uri of filesCreatedByThisRun) {
+      try { await FileSystem.deleteAsync(uri, { idempotent: true }); } catch { /* best effort cleanup */ }
+    }
+  };
   for (let i = 0; i < pages.length; i += 1) {
+    if (control.isCancelled()) {
+      await cleanupCreatedFiles();
+      throw new OfflineDownloadCancelledError();
+    }
     const page = pages[i];
     const extension = page.uri.match(/\.(jpg|jpeg|png|webp)(?:\?|$)/i)?.[1] ?? "jpg";
     const destination = `${chapterDir}${String(page.id).padStart(4, "0")}.${extension}`;
@@ -51,10 +107,26 @@ export async function downloadChapterPages(
     if (existing.exists && existing.size && existing.size > 0) {
       localPages.push({ id: page.id, uri: destination });
     } else {
-      const result = await FileSystem.downloadAsync(page.uri, destination, {
-        headers: { Referer: metadata.referer ?? "https://zonatmo.org/" },
-      });
-      localPages.push({ id: page.id, uri: result.uri });
+      try {
+        const task = FileSystem.createDownloadResumable(page.uri, destination, {
+          headers: { Referer: metadata.referer ?? "https://zonatmo.org/" },
+        });
+        control.setTask(task);
+        const result = await task.downloadAsync();
+        control.setTask(null);
+        if (!result || control.isCancelled()) throw new OfflineDownloadCancelledError();
+        const downloaded = await FileSystem.getInfoAsync(result.uri);
+        if (!downloaded.exists || !("size" in downloaded) || downloaded.size <= 0) {
+          throw new Error(`La página ${i + 1} llegó vacía.`);
+        }
+        localPages.push({ id: page.id, uri: result.uri });
+        filesCreatedByThisRun.push(result.uri);
+      } catch (error) {
+        control.setTask(null);
+        await cleanupCreatedFiles();
+        try { await FileSystem.deleteAsync(destination, { idempotent: true }); } catch { /* remove a partial file */ }
+        throw error;
+      }
     }
     onProgress?.({ completed: i + 1, total: pages.length });
   }
